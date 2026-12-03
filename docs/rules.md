@@ -179,7 +179,7 @@ WhatsApp is migrating chats to **LIDs** (`223344556677889@lid`), anonymous ident
 **do not contain the phone number**. The same contact therefore arrives in two forms:
 
 ```
-393331234567@s.whatsapp.net     phone number
+39XXXXXXXXXX@s.whatsapp.net     phone number
 223344556677889@lid             anonymous identifier
 ```
 
@@ -194,10 +194,10 @@ npm run contacts
 ```
   You:
     name        Mario R.
-    jid         393331234567@s.whatsapp.net
+    jid         39XXXXXXXXXX@s.whatsapp.net
     lid         223344556677889@lid
 
-  Mario R.                 393331234567@s.whatsapp.net  <->  223344556677889@lid
+  Mario R.                 39XXXXXXXXXX@s.whatsapp.net  <->  223344556677889@lid
 ```
 
 ## Other rule fields
