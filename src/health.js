@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { env, paths, VERSION } from './config.js';
-import { childLogger } from './logger.js';
+import { childLogger, watchDecryptFailures } from './logger.js';
 
 const log = childLogger('health');
 
@@ -351,6 +351,9 @@ export function installLibsignalGuard() {
 /** Installato una volta sola, all'avvio. */
 export function startHealth() {
   installLibsignalGuard();
+  // Da Baileys 7 il fallimento di decifratura è un `logger.error` del client:
+  // è lì che si conta, non più sui `console.*` di libsignal.
+  watchDecryptFailures((address) => recordDecryptFailure(address));
   // le sessioni già segnalate prima del riavvio restano segnalate: il backlog
   // che si ripresenta al reconnect non deve far ripartire l'avviso
   const riprese = restoreSessions(state.sessions, readSnapshot(), Date.now());

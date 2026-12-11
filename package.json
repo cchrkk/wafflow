@@ -1,6 +1,6 @@
 {
   "name": "wafflow",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "Legge i messaggi WhatsApp via Baileys, li categorizza con regole e scatena azioni (trascrizione vocali, notifiche, webhook, HA, reply)",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@hapi/boom": "^10.0.1",
-    "@whiskeysockets/baileys": "^6.7.9",
+    "@whiskeysockets/baileys": "^7.2.1",
     "dotenv": "^18.0.5",
     "pino": "^10.3.1",
     "pino-pretty": "^13.1.3",

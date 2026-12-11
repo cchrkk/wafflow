@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 2.1.0 — 2026-12-11
+
+### Changed
+
+- **Baileys 6.7.24 → 7.2.1.** The 6.x line is closed (6.7.24 is the last release,
+  tagged `legacy`); 7.x is the rewrite with `libsignal` 7 and the session core in
+  Rust, and the Signal storage format is shared, so the existing `auth/` keeps
+  working and a re-pair is not needed. The reason to move now is the receive path: in
+  6.7.24 a message that cannot be decrypted gets a retry receipt and, once the retry
+  budget is spent, **nothing** — no ack — so WhatsApp keeps it in the offline queue and
+  delivers it again at every reconnect. That is the loop that made the same ten
+  messages raise "not decrypting" every ~50 minutes for days. In 7.x the failed
+  message is acked (`sendMessageAck(node, UnhandledError)`) after the retry attempt, so
+  it leaves the queue. The release also carries the retry fixes (resends encrypted
+  once, `479` loops, budget counted once), the atomic `useMultiFileAuthState` writes
+  with a `.bak`, and the 7.0.2 security advisories. `useMultiFileAuthState` is
+  deprecated upstream but still supported.
+
+### Fixed
+
+- **The `--health` decrypt counter survives the Baileys upgrade.** Up to 6.x the
+  failures were scraped from `libsignal`'s `console.*` ("Bad MAC", `[as awaitable]`);
+  from 7.x libsignal no longer prints them and the failure is a `logger.error` of the
+  client (`failed to decrypt message`, `failed to process sender key distribution
+  message`). `health.js` now counts those, with the author's JID (device included) as
+  the session address, so "not reading them" still turns the container unhealthy
+  instead of silently looking fine.
+
 ## 2.0.1 — 2026-11-11
 
 ### Added

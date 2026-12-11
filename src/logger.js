@@ -85,14 +85,69 @@ export const logger = pino(
 export const silentLogger = pino({ level: 'silent' });
 
 /**
+ * Le righe con cui Baileys dice che un messaggio non si è potuto leggere.
+ *
+ * Da Baileys 7 la decifratura non passa più da `libsignal` in JavaScript (che
+ * stampava con `console.*`), ma dal core: il fallimento resta un `logger.error`
+ * con l'oggetto del messaggio. È l'unico segnale affidabile che il messaggio
+ * c'era e non lo abbiamo letto — quindi health.js lo intercetta da qui.
+ */
+const DECRYPT_MESSAGES = new Set([
+  'failed to decrypt message',
+  'failed to process sender key distribution message',
+]);
+
+let onDecryptFailure = null;
+
+/** health.js registra qui il contatore: logger non importa health (ciclo). */
+export function watchDecryptFailures(fn) {
+  onDecryptFailure = typeof fn === 'function' ? fn : null;
+}
+
+/**
+ * L'indirizzo della sessione, per aggregare i fallimenti.
+ *
+ * Baileys dà JID (`393...@s.whatsapp.net`, `198...:55@lid`) e per i gruppi
+ * `sender` è la chat: meglio `author` (chi ha scritto davvero). Si tiene il
+ * device, perché una sessione rotta è di solito un device solo.
+ *
+ * Pura apposta: si prova senza un socket.
+ */
+export function decryptAddress(record = {}) {
+  const jid = record.author || record.sender || record.key?.participant || record.key?.remoteJid || '';
+  return String(jid).split('@')[0] || '';
+}
+
+function decryptWatchStream() {
+  return new Writable({
+    write(chunk, _enc, cb) {
+      if (onDecryptFailure) {
+        for (const line of String(chunk).split('\n')) {
+          const v = voce(line);
+          if (v && DECRYPT_MESSAGES.has(v.msg)) onDecryptFailure(decryptAddress(v));
+        }
+      }
+      cb();
+    },
+  });
+}
+
+/**
  * Il logger che si passa a Baileys.
  *
  * Normalmente deve tacere: le sue righe di debug sono migliaia. Ma quando
  * qualcosa non torna — messaggi che non si decifrano, retry, sessioni — quelle
- * righe sono l'unico modo per capire cosa sta succedendo, e senza di loro si
- * finisce a indovinare. Con LOG_LEVEL=debug passano.
+ * righe sono l'unico modo per capire cosa sta succedendo. Con LOG_LEVEL=debug
+ * passano; altrimenti si lasciano transitare solo gli errori, che servono al
+ * contatore dei messaggi illeggibili e non vengono stampati.
  */
-export const baileysLogger = level === 'debug' ? logger : silentLogger;
+export const baileysLogger = pino(
+  { level: level === 'debug' ? 'debug' : 'error' },
+  pino.multistream([
+    { level: 'error', stream: decryptWatchStream() },
+    ...(level === 'debug' ? [{ stream: destination() }] : []),
+  ]),
+);
 
 export function childLogger(name) {
   return logger.child({ mod: name });
