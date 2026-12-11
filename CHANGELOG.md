@@ -8,14 +8,17 @@
 
 - **Baileys 6.7.24 → 7.2.1.** The 6.x line is closed (6.7.24 is the last release,
   tagged `legacy`); 7.x is the rewrite with `libsignal` 7 and the session core in
-  Rust, and WhatsApp's Signal storage format is shared, so the existing `auth/` keeps
-  working and a re-pair is not needed. The upgrade brings the fixes that matter here:
-  `useMultiFileAuthState` now writes atomically and keeps a `.bak` (before, a write in
-  the middle of a `conflict:replaced`/440 could leave `creds.json` with
-  `registered: false` and the bridge "healthy" but unable to decrypt anything — the
-  zombie in Baileys #2962), retry resends are encrypted once and no longer answered
-  with `479`, and the retry budget counts a receipt once, so a poison message no longer
-  loops. `useMultiFileAuthState` is deprecated upstream but still supported.
+  Rust, and the Signal storage format is shared, so the existing `auth/` keeps
+  working and a re-pair is not needed. The reason to move now is the receive path: in
+  6.7.24 a message that cannot be decrypted gets a retry receipt and, once the retry
+  budget is spent, **nothing** — no ack — so WhatsApp keeps it in the offline queue and
+  delivers it again at every reconnect. That is the loop that made the same ten
+  messages raise "not decrypting" every ~50 minutes for days. In 7.x the failed
+  message is acked (`sendMessageAck(node, UnhandledError)`) after the retry attempt, so
+  it leaves the queue. The release also carries the retry fixes (resends encrypted
+  once, `479` loops, budget counted once), the atomic `useMultiFileAuthState` writes
+  with a `.bak`, and the 7.0.2 security advisories. `useMultiFileAuthState` is
+  deprecated upstream but still supported.
 
 ### Fixed
 
