@@ -16,6 +16,7 @@ import {
   STALE_MS,
   UNHEALTHY_FAILURES,
 } from '../src/health.js';
+import { baileysLogger, decryptAddress, watchDecryptFailures } from '../src/logger.js';
 
 let failed = 0;
 function check(name, fn) {
@@ -216,6 +217,27 @@ check('write, read back, and the round trip survives', () => {
 check('--health answers with a number: 0 healthy, 1 not', () => {
   const code = runHealth();
   ok(code === 0 || code === 1, `it returned ${code}`);
+});
+
+console.log('\nthe Baileys 7 failure hook\n');
+
+check('the address is who wrote, not the group', () => {
+  eq(decryptAddress({ author: '393000000001:0@s.whatsapp.net', sender: '120363000@g.us' }), '393000000001:0');
+  eq(decryptAddress({ sender: '393000000001@s.whatsapp.net' }), '393000000001');
+  eq(decryptAddress({ key: { participant: '198264414552088:55@lid' } }), '198264414552088:55');
+  eq(decryptAddress({}), '');
+});
+
+check('a decrypt error from the Baileys logger reaches the counter', () => {
+  const visti = [];
+  watchDecryptFailures((address) => visti.push(address));
+  // Da Baileys 7 il fallimento arriva solo come logger.error: se questo non
+  // conta, il --health dice "sano" mentre non leggiamo niente.
+  baileysLogger.error({ author: '393000000001:0@s.whatsapp.net' }, 'failed to decrypt message');
+  baileysLogger.error({ author: '198264414552088:55@lid' }, 'failed to process sender key distribution message');
+  baileysLogger.info({ author: 'nope' }, 'noise');
+  watchDecryptFailures(null);
+  eq(visti, ['393000000001:0', '198264414552088:55'], 'the hook saw the wrong lines');
 });
 
 console.log(failed ? `\n✗ ${failed} tests failed\n` : '\n✓ health ok\n');

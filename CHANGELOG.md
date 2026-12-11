@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 2.1.0 — 2026-12-11
+
+### Changed
+
+- **Baileys 6.7.24 → 7.2.1.** The 6.x line is closed (6.7.24 is the last release,
+  tagged `legacy`); 7.x is the rewrite with `libsignal` 7 and the session core in
+  Rust, and WhatsApp's Signal storage format is shared, so the existing `auth/` keeps
+  working and a re-pair is not needed. The upgrade brings the fixes that matter here:
+  `useMultiFileAuthState` now writes atomically and keeps a `.bak` (before, a write in
+  the middle of a `conflict:replaced`/440 could leave `creds.json` with
+  `registered: false` and the bridge "healthy" but unable to decrypt anything — the
+  zombie in Baileys #2962), retry resends are encrypted once and no longer answered
+  with `479`, and the retry budget counts a receipt once, so a poison message no longer
+  loops. `useMultiFileAuthState` is deprecated upstream but still supported.
+
+### Fixed
+
+- **The `--health` decrypt counter survives the Baileys upgrade.** Up to 6.x the
+  failures were scraped from `libsignal`'s `console.*` ("Bad MAC", `[as awaitable]`);
+  from 7.x libsignal no longer prints them and the failure is a `logger.error` of the
+  client (`failed to decrypt message`, `failed to process sender key distribution
+  message`). `health.js` now counts those, with the author's JID (device included) as
+  the session address, so "not reading them" still turns the container unhealthy
+  instead of silently looking fine.
+
 ## 2.0.1 — 2026-11-11
 
 ### Added
